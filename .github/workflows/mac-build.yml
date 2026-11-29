@@ -1,0 +1,90 @@
+# Edición "Mac" del fork Vecx06/Muelle.
+#
+# Cada push a la rama `mac` compila en Windows, pasa las pruebas y publica
+# el instalador sin firmar como una pre-release del fork
+# (mac-v<versión>-<número de ejecución>), con un nombre fijo
+# Muelle-Setup.exe para descargarlo. No usa SignPath ni la firma del
+# actualizador: esos secretos son del proyecto original.
+name: Mac build
+
+on:
+  push:
+    branches: [mac]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mac-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/settings/pnpm-lock.yaml
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build settings UI
+        working-directory: apps/settings
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm build
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace
+
+      - name: Build installer
+        shell: pwsh
+        run: ./scripts/build-installer.ps1
+
+      - name: Publish pre-release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (cargo metadata --format-version 1 --no-deps | ConvertFrom-Json).packages |
+            Where-Object name -eq 'muelle' | Select-Object -ExpandProperty version
+          $tag = "mac-v$version-$env:GITHUB_RUN_NUMBER"
+          $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item $setup.FullName out/Muelle-Setup.exe
+          $sha = (Get-FileHash out/Muelle-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          # El actualizador de la app lee latest.json de la última release del
+          # fork. Sin la llave de firma del proyecto original no puede instalar
+          # nada, así que anuncia la versión 0.0.0: nunca ofrece una
+          # actualización ni muestra un error, y las versiones oficiales no
+          # reemplazan esta edición.
+          $manifest = [ordered]@{
+            version   = '0.0.0'
+            notes     = 'Edición Mac: actualiza descargando Muelle-Setup.exe desde las releases del fork.'
+            pub_date  = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            platforms = [ordered]@{
+              'windows-x86_64' = [ordered]@{
+                signature = 'unsigned'
+                url       = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/Muelle-Setup.exe"
+              }
+            }
+          }
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 out/latest.json
+          $notes = "Edición Mac de Muelle (fork de crafter-station/Muelle).`n`nCommit: $env:GITHUB_SHA`nSHA-256 de Muelle-Setup.exe: $sha"
+          gh release create $tag out/Muelle-Setup.exe out/latest.json --target $env:GITHUB_SHA --latest `
+            --title "Muelle Mac $version (build $env:GITHUB_RUN_NUMBER)" --notes $notes
+          if ($LASTEXITCODE) { throw 'gh release create failed' }
+          "Publicado $tag ($sha)" >> $env:GITHUB_STEP_SUMMARY

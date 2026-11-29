@@ -64,7 +64,7 @@ use std::{
 use anyhow::Result;
 use muelle_core::{
     frame::DockEdge,
-    genie::{Edges, Genie},
+    genie::{Edges, Genie, Scale},
 };
 use muelle_shell::{icons::IconImage, screen, tracker};
 use windows::{
@@ -322,12 +322,23 @@ enum Phase {
     Settling { until: Instant },
 }
 
+/// How a flight moves: its length (Settings → Genie speed) and, in the Mac
+/// edition, whether the window shrinks in one piece (macOS' scale effect)
+/// instead of pouring through the genie's funnel.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Motion {
+    pub seconds: f32,
+    pub scale: bool,
+}
+
 pub struct Flight {
     /// The window being minimized or restored.
     pub hwnd: isize,
     created_at: Instant,
     /// How long the flight lasts (Settings → Genie speed).
     seconds: f32,
+    /// The scale effect instead of the genie.
+    scale: bool,
     foreground: isize,
     overlay: HWND,
     /// The window under the overlay that holds a minimize's stand-in.
@@ -520,7 +531,11 @@ fn bind(
     pieces: &[Piece],
     image: (f32, f32),
     reverse: bool,
+    scale_effect: bool,
 ) -> Result<CompositionPropertySet> {
+    if scale_effect {
+        return bind_scale(gfx, genie, pieces, image, reverse);
+    }
     let compositor = &gfx.compositor;
     let (window, slot) = (genie.window, genie.slot);
     let travel = (slot.bottom - window.top).max(0.0);
@@ -571,6 +586,65 @@ fn bind(
     Ok(drive)
 }
 
+/// [`bind`] for the scale effect: the strips keep their places in the image
+/// and the whole image shrinks toward [`Scale::target`] as one shared value,
+/// `p`, goes from 0 to 1.
+fn bind_scale(
+    gfx: &Gfx,
+    genie: &Genie,
+    pieces: &[Piece],
+    image: (f32, f32),
+    reverse: bool,
+) -> Result<CompositionPropertySet> {
+    let compositor = &gfx.compositor;
+    let scale = Scale {
+        window: genie.window,
+        slot: genie.slot,
+    };
+    let (window, end) = (scale.window, scale.target());
+    let (width, height) = (
+        (window.right - window.left).max(1.0),
+        (window.bottom - window.top).max(1.0),
+    );
+    let drive = compositor.CreatePropertySet()?;
+    drive.InsertScalar(h!("p"), if reverse { 1.0 } else { 0.0 })?;
+
+    // Height of the image at `p`, as a fraction of the window's.
+    let shrink = format!(
+        "(({height:.3}) + ({grow:.3}) * d.p) / {height:.3}",
+        grow = (end.bottom - end.top) - height,
+    );
+    let offset = format!(
+        "Vector3(({left:.3}) + ({dx:.3}) * d.p, ({top:.3}) + ({dy:.3}) * d.p + (y0 - ({top:.3})) * {shrink}, 0)",
+        left = window.left,
+        dx = end.left - window.left,
+        top = window.top,
+        dy = end.top - window.top,
+    );
+    let size = format!(
+        "Vector3((({width:.3}) + ({narrow:.3}) * d.p) / {source:.3}, (y1 - y0) * {shrink} / rows, 1)",
+        narrow = (end.right - end.left) - width,
+        source = image.0,
+    );
+    let offset = compositor.CreateExpressionAnimationWithExpression(&HSTRING::from(offset))?;
+    let size = compositor.CreateExpressionAnimationWithExpression(&HSTRING::from(size))?;
+    offset.SetReferenceParameter(h!("d"), &drive)?;
+    size.SetReferenceParameter(h!("d"), &drive)?;
+
+    let stretch = height / image.1;
+    for piece in pieces {
+        let y0 = window.top + piece.top * stretch;
+        let y1 = y0 + piece.rows * stretch;
+        offset.SetScalarParameter(h!("y0"), y0)?;
+        size.SetScalarParameter(h!("y0"), y0)?;
+        size.SetScalarParameter(h!("y1"), y1)?;
+        size.SetScalarParameter(h!("rows"), piece.rows)?;
+        piece.visual.StartAnimation(h!("Offset"), &offset)?;
+        piece.visual.StartAnimation(h!("Scale"), &size)?;
+    }
+    Ok(drive)
+}
+
 /// Starts the flight bound by [`bind`]: the compositor animates `bend` and
 /// `shift` for `seconds` at the display's refresh rate.
 fn launch(
@@ -578,8 +652,9 @@ fn launch(
     genie: &Genie,
     drive: &CompositionPropertySet,
     reverse: bool,
-    seconds: f32,
+    motion: Motion,
 ) -> Result<()> {
+    let seconds = motion.seconds;
     let compositor = &gfx.compositor;
     let travel = (genie.slot.bottom - genie.window.top).max(0.0);
     let at = |progress: f32| if reverse { 1.0 - progress } else { progress };
@@ -601,8 +676,12 @@ fn launch(
         drive.StartAnimation(name, &animation)?;
         Ok(())
     };
-    animate(h!("bend"), Genie::bend, 1.0)?;
-    animate(h!("shift"), Genie::slide, travel)?;
+    if motion.scale {
+        animate(h!("p"), Scale::progress, 1.0)?;
+    } else {
+        animate(h!("bend"), Genie::bend, 1.0)?;
+        animate(h!("shift"), Genie::slide, travel)?;
+    }
     Ok(())
 }
 
@@ -640,7 +719,7 @@ impl Flight {
         from: RECT,
         frame: RECT,
         screen: RECT,
-        seconds: f32,
+        motion: Motion,
         edge: DockEdge,
     ) -> Option<Self> {
         let turn = Turn::new(edge, screen);
@@ -739,7 +818,8 @@ impl Flight {
         Some(Self {
             hwnd,
             created_at: Instant::now(),
-            seconds,
+            seconds: motion.seconds,
+            scale: motion.scale,
             foreground: tracker::foreground_window(),
             overlay,
             stand: Some(stand),
@@ -775,7 +855,7 @@ impl Flight {
         snapshot: &Snapshot,
         slot: RECT,
         placement: Placement,
-        seconds: f32,
+        motion: Motion,
     ) -> Option<Self> {
         let Placement {
             screen,
@@ -801,8 +881,8 @@ impl Flight {
             .apply(&root)
             .and_then(|()| clip_at_slot(gfx, &root, &genie, turn))
             .and_then(|()| cut(gfx, &root, image, height))
-            .and_then(|pieces| bind(gfx, &genie, &pieces, size, true))
-            .and_then(|drive| launch(gfx, &genie, &drive, true, seconds).map(|()| drive));
+            .and_then(|pieces| bind(gfx, &genie, &pieces, size, true, motion.scale))
+            .and_then(|drive| launch(gfx, &genie, &drive, true, motion).map(|()| drive));
         let Ok(drive) = drive else {
             // SAFETY: Our own window, destroyed once.
             unsafe {
@@ -813,7 +893,8 @@ impl Flight {
         let flight = Self {
             hwnd,
             created_at: Instant::now(),
-            seconds,
+            seconds: motion.seconds,
+            scale: motion.scale,
             foreground: tracker::foreground_window(),
             overlay,
             stand: None,
@@ -991,8 +1072,12 @@ impl Flight {
         let window = self.source;
         let pieces = cut(gfx, &self.root, &image, image.height)?;
         let size = (image.width as f32, image.height as f32);
-        let drive = bind(gfx, &self.genie, &pieces, size, false)?;
-        launch(gfx, &self.genie, &drive, false, self.seconds)?;
+        let drive = bind(gfx, &self.genie, &pieces, size, false, self.scale)?;
+        let motion = Motion {
+            seconds: self.seconds,
+            scale: self.scale,
+        };
+        launch(gfx, &self.genie, &drive, false, motion)?;
         self.captured = Some((restore, window));
         Ok(drive)
     }
@@ -1276,7 +1361,10 @@ mod native_tests {
             from,
             from,
             screen,
-            0.5,
+            Motion {
+                seconds: 0.5,
+                scale: false,
+            },
             DockEdge::Bottom,
         )
         .ok_or_else(|| anyhow::anyhow!("could not create the native animation"))?;

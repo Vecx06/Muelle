@@ -104,6 +104,66 @@ impl Genie {
     }
 }
 
+/// macOS' "scale" effect (Edición Mac): instead of the genie's funnel, the
+/// whole window shrinks in one piece, keeping its proportions, until it fits
+/// its dock slot.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Scale {
+    pub window: Edges,
+    pub slot: Edges,
+}
+
+impl Scale {
+    /// Where the window ends: as large as fits the slot with the window's
+    /// proportions, centered on it and resting on its bottom edge.
+    #[must_use]
+    pub fn target(&self) -> Edges {
+        let (width, height) = (
+            (self.window.right - self.window.left).max(1.0),
+            (self.window.bottom - self.window.top).max(1.0),
+        );
+        let (room_x, room_y) = (
+            (self.slot.right - self.slot.left).max(0.0),
+            (self.slot.bottom - self.slot.top).max(0.0),
+        );
+        let fit = (room_x / width).min(room_y / height);
+        let (w, h) = (width * fit, height * fit);
+        let center = (self.slot.left + self.slot.right) / 2.0;
+        Edges {
+            left: center - w / 2.0,
+            top: self.slot.bottom - h,
+            right: center + w / 2.0,
+            bottom: self.slot.bottom,
+        }
+    }
+
+    /// How far along the shrink is at time `t` (0..=1): slow to start and
+    /// to land, like macOS.
+    #[must_use]
+    pub fn progress(t: f32) -> f32 {
+        let t = t.clamp(0.0, 1.0);
+        if t < 0.5 {
+            4.0 * t * t * t
+        } else {
+            1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
+        }
+    }
+
+    /// The window's rectangle at time `t` (0 = where it is, 1 = in the slot).
+    #[must_use]
+    pub fn frame(&self, t: f32) -> Edges {
+        let p = Self::progress(t);
+        let end = self.target();
+        let lerp = |a: f32, b: f32| a + (b - a) * p;
+        Edges {
+            left: lerp(self.window.left, end.left),
+            top: lerp(self.window.top, end.top),
+            right: lerp(self.window.right, end.right),
+            bottom: lerp(self.window.bottom, end.bottom),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -200,5 +260,33 @@ mod tests {
     fn strips_should_cover_the_whole_source() {
         let strips = frame(0.3);
         assert!(strips[0].source_top == 0.0 && strips[49].source_bottom == 1.0);
+    }
+
+    const SCALE: Scale = Scale {
+        window: GENIE.window,
+        slot: GENIE.slot,
+    };
+
+    #[test]
+    fn scale_should_start_on_the_window_and_end_inside_the_slot() {
+        assert_eq!(SCALE.frame(0.0), SCALE.window);
+        let end = SCALE.frame(1.0);
+        assert!(end.left >= 1200.0 - 1e-3 && end.right <= 1260.0 + 1e-3);
+        assert!(end.top >= 1000.0 - 1e-3 && (end.bottom - 1060.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn scale_should_keep_the_window_proportions() {
+        let ratio = |e: Edges| (e.right - e.left) / (e.bottom - e.top);
+        let start = ratio(SCALE.window);
+        assert!((0..=10).all(|i| (ratio(SCALE.frame(i as f32 / 10.0)) - start).abs() < 1e-2));
+    }
+
+    #[test]
+    fn scale_progress_should_ease_in_and_out() {
+        assert_eq!(Scale::progress(0.0), 0.0);
+        assert_eq!(Scale::progress(1.0), 1.0);
+        assert!((Scale::progress(0.5) - 0.5).abs() < 1e-6);
+        assert!(Scale::progress(0.1) < 0.1 && Scale::progress(0.9) > 0.9);
     }
 }

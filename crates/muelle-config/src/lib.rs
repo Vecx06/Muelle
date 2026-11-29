@@ -73,6 +73,18 @@ pub struct Config {
     pub show_start: bool,
     pub show_trash: bool,
     pub show_downloads: bool,
+    /// Edición Mac: the Launchpad icon beside Start, which shows every
+    /// installed app on full-screen pages.
+    pub show_launchpad: bool,
+    /// Edición Mac: Downloads opens as a stack (a fan or a grid of its newest
+    /// files) instead of opening File Explorer.
+    pub downloads_stack: bool,
+    /// How stacks open: chosen by the number of items like macOS, or always
+    /// as a fan or a grid.
+    pub stack_view: StackView,
+    /// Edición Mac: Alt+Space opens Spotlight, the search bar for apps,
+    /// files, math and the web.
+    pub spotlight: bool,
     /// Keep Explorer pinned; otherwise it appears only while its windows are open.
     pub pin_explorer: bool,
     /// Genie effect when minimizing. On by default; while enabled, the dock
@@ -80,6 +92,9 @@ pub struct Config {
     pub genie: bool,
     /// How long the genie takes (issue #27). `Normal` is the original speed.
     pub genie_speed: GenieSpeed,
+    /// Edición Mac: how windows fly into the dock while `genie` is on, the
+    /// genie or macOS' scale effect.
+    pub minimize_effect: MinimizeEffect,
     /// Minimized windows get a live thumbnail in the right section of the
     /// dock. Off by default: they go into their app's icon instead.
     pub show_minimized: bool,
@@ -214,6 +229,31 @@ pub enum MascotCharacter {
     #[default]
     #[serde(other)]
     Crab,
+}
+
+/// How a stack opens (Edición Mac), the three choices macOS offers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StackView {
+    Fan,
+    Grid,
+    /// A fan with few items and the dock at the bottom, a grid otherwise.
+    /// Also what an unknown value reads as (serde needs the fallback last).
+    #[default]
+    #[serde(other)]
+    Auto,
+}
+
+/// The animation of a window minimizing into the dock (Edición Mac).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MinimizeEffect {
+    /// The window shrinks in one piece toward its icon.
+    Scale,
+    /// Also what an unknown value reads as (serde needs the fallback last).
+    #[default]
+    #[serde(other)]
+    Genie,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -527,10 +567,15 @@ impl Default for Config {
             show_start: true,
             show_trash: true,
             show_downloads: true,
+            show_launchpad: true,
+            downloads_stack: true,
+            stack_view: StackView::Auto,
+            spotlight: true,
             pin_explorer: true,
             magnified_size: 77,
             genie: true,
             genie_speed: GenieSpeed::Fast,
+            minimize_effect: MinimizeEffect::Genie,
             show_minimized: false,
             show_other_workspaces: false,
             jump_lists: true,
@@ -1445,5 +1490,31 @@ mod tests {
         fs::write(&path, r#"{"version":1,"pinned":["a"],"auto_hide":true}"#).ok();
         let loaded = load(&path).ok().flatten();
         assert_eq!(loaded.map(|config| config.auto_hide), Some(true));
+    }
+
+    #[test]
+    fn mac_edition_features_are_on_by_default_and_read_from_older_files() {
+        let config = Config::default();
+        assert!(config.show_launchpad && config.downloads_stack && config.spotlight);
+        assert_eq!(config.stack_view, StackView::Auto);
+        assert_eq!(config.minimize_effect, MinimizeEffect::Genie);
+
+        // A file from before the Mac edition gets the defaults.
+        let old: Config = serde_json::from_str(r#"{"showStart":true}"#).unwrap_or_default();
+        assert!(old.show_launchpad && old.downloads_stack && old.spotlight);
+
+        let chosen: Config = serde_json::from_str(
+            r#"{"showLaunchpad":false,"downloadsStack":false,"stackView":"grid","spotlight":false,"minimizeEffect":"scale"}"#,
+        )
+        .unwrap_or_default();
+        assert!(!chosen.show_launchpad && !chosen.downloads_stack && !chosen.spotlight);
+        assert_eq!(chosen.stack_view, StackView::Grid);
+        assert_eq!(chosen.minimize_effect, MinimizeEffect::Scale);
+
+        let unknown: Config =
+            serde_json::from_str(r#"{"stackView":"list","minimizeEffect":"suck"}"#)
+                .unwrap_or_default();
+        assert_eq!(unknown.stack_view, StackView::Auto);
+        assert_eq!(unknown.minimize_effect, MinimizeEffect::Genie);
     }
 }

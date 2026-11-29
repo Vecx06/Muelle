@@ -10,6 +10,8 @@ import {
   type DockAutoHideSpeed,
   type DockHidingMode,
   type GenieSpeed,
+  type MinimizeEffect,
+  type StackView,
   type MascotCharacter,
   type IslandStyle,
   type Language,
@@ -624,6 +626,41 @@ export function App() {
                   <FeatureTile key="trash" label={t.showTrash} preview={<DockItemPreview item="trash" />} checked={config.showTrash ?? true} onChange={(showTrash) => update({ showTrash })} />
                 </FeatureTiles>
               </Card>
+              <Card title={t.macEdition}>
+                <Row icon={<SettingIcon name="launchpad" />} label={t.showLaunchpad} hint={t.showLaunchpadHint}>
+                  <Toggle
+                    label={t.showLaunchpad}
+                    checked={config.showLaunchpad ?? true}
+                    onChange={(showLaunchpad) => update({ showLaunchpad })}
+                  />
+                </Row>
+                <Row icon={<SettingIcon name="search" />} label={t.spotlight} hint={t.spotlightHint}>
+                  <Toggle
+                    label={t.spotlight}
+                    checked={config.spotlight ?? true}
+                    onChange={(spotlight) => update({ spotlight })}
+                  />
+                </Row>
+                <Row icon={<SettingIcon name="stack" />} label={t.downloadsStack} hint={t.downloadsStackHint}>
+                  <Toggle
+                    label={t.downloadsStack}
+                    checked={config.downloadsStack ?? true}
+                    onChange={(downloadsStack) => update({ downloadsStack })}
+                  />
+                </Row>
+                <SubRow label={t.stackView} open={(config.downloadsStack ?? true) && (config.showDownloads ?? true)}>
+                  <Segmented<StackView>
+                    label={t.stackView}
+                    value={config.stackView ?? "auto"}
+                    options={[
+                      { value: "auto", label: t.stackViewAuto },
+                      { value: "fan", label: t.stackViewFan },
+                      { value: "grid", label: t.stackViewGrid },
+                    ]}
+                    onChange={(stackView) => update({ stackView })}
+                  />
+                </SubRow>
+              </Card>
               <Card>
                 <Row icon={<SettingIcon name="folder" />} label={t.shortcutsFolder} hint={config.shortcutsFolder ?? t.shortcutsFolderHint}>
                   <div className="push-group">
@@ -649,6 +686,17 @@ export function App() {
                     onChange={(genie) => update({ genie })}
                   />
                 </Row>
+                <SubRow label={t.minimizeEffect} open={config.genie}>
+                  <Segmented<MinimizeEffect>
+                    label={t.minimizeEffect}
+                    value={config.minimizeEffect ?? "genie"}
+                    options={[
+                      { value: "genie", label: t.minimizeEffectGenie },
+                      { value: "scale", label: t.minimizeEffectScale },
+                    ]}
+                    onChange={(minimizeEffect) => update({ minimizeEffect })}
+                  />
+                </SubRow>
                 <SubRow label={t.genieSpeed} open={config.genie} stacked>
                   <VisualChoices<GenieSpeed>
                     label={t.genieSpeed}

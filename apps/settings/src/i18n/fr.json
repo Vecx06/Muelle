@@ -213,5 +213,19 @@
     "Pont du Golden Gate",
     "Collines vertes dans la brume",
     "Vagues abstraites bleues"
-  ]
+  ],
+  "macEdition": "Édition Mac",
+  "showLaunchpad": "Launchpad",
+  "showLaunchpadHint": "Une icône à côté de Démarrer affiche toutes vos apps sur des pages, comme sur un Mac.",
+  "spotlight": "Spotlight",
+  "spotlightHint": "Alt+Espace ouvre une recherche d’apps, de fichiers, de calculs et sur le Web.",
+  "downloadsStack": "Téléchargements en pile",
+  "downloadsStackHint": "Téléchargements s’ouvre au-dessus du dock en éventail ou en grille, du plus récent au plus ancien.",
+  "stackView": "Présentation de la pile",
+  "stackViewAuto": "Automatique",
+  "stackViewFan": "Éventail",
+  "stackViewGrid": "Grille",
+  "minimizeEffect": "Effet de réduction",
+  "minimizeEffectGenie": "Génie",
+  "minimizeEffectScale": "Échelle"
 }

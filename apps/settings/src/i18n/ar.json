@@ -213,5 +213,19 @@
     "جسر البوابة الذهبية",
     "تلال خضراء ضبابية",
     "موجات زرقاء مجردة"
-  ]
+  ],
+  "macEdition": "إصدار Mac",
+  "showLaunchpad": "Launchpad",
+  "showLaunchpadHint": "أيقونة بجانب ابدأ تعرض كل تطبيقاتك في صفحات، كما في Mac.",
+  "spotlight": "Spotlight",
+  "spotlightHint": "يفتح Alt+Space بحثًا عن التطبيقات والملفات والعمليات الحسابية والويب.",
+  "downloadsStack": "التنزيلات كمكدّس",
+  "downloadsStackHint": "تُفتح التنزيلات فوق الشريط كمروحة أو شبكة، الأحدث أولًا.",
+  "stackView": "عرض المكدّس",
+  "stackViewAuto": "تلقائي",
+  "stackViewFan": "مروحة",
+  "stackViewGrid": "شبكة",
+  "minimizeEffect": "تأثير التصغير",
+  "minimizeEffectGenie": "الجني",
+  "minimizeEffectScale": "التحجيم"
 }

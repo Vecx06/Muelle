@@ -29,6 +29,9 @@ const PATHS = {
   reset: <><path d="M3 10a9 9 0 1 1 1 8M3 4v6h6" /></>,
   star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z" />,
   external: <><path d="M14 3h7v7m0-7L10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5" /></>,
+  launchpad: <>{[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" fill="currentColor" />))}</>,
+  search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>,
+  stack: <><rect x="3" y="13" width="8" height="8" rx="1.5" /><rect x="8.5" y="6.5" width="7" height="7" rx="1.5" transform="rotate(-12 12 10)" /><rect x="14" y="2" width="6" height="6" rx="1.5" transform="rotate(-22 17 5)" /></>,
 } satisfies Record<string, ReactNode>;
 
 export function SettingIcon({ name, size = 18 }: { name: keyof typeof PATHS; size?: number }) {

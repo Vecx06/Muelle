@@ -213,5 +213,19 @@
     "গোল্ডেন গেট সেতু",
     "কুয়াশাচ্ছন্ন সবুজ পাহাড়",
     "নীল বিমূর্ত ঢেউ"
-  ]
+  ],
+  "macEdition": "Mac সংস্করণ",
+  "showLaunchpad": "Launchpad",
+  "showLaunchpadHint": "স্টার্টের পাশের আইকন Mac-এর মতো আপনার সব অ্যাপ পাতায় দেখায়।",
+  "spotlight": "Spotlight",
+  "spotlightHint": "Alt+Space চাপলে অ্যাপ, ফাইল, হিসাব ও ওয়েব খোঁজা যায়।",
+  "downloadsStack": "ডাউনলোড স্ট্যাক হিসেবে",
+  "downloadsStackHint": "ডাউনলোড ডকের উপরে পাখা বা গ্রিডে খোলে, নতুনটি আগে।",
+  "stackView": "স্ট্যাকের ভিউ",
+  "stackViewAuto": "স্বয়ংক্রিয়",
+  "stackViewFan": "পাখা",
+  "stackViewGrid": "গ্রিড",
+  "minimizeEffect": "মিনিমাইজ প্রভাব",
+  "minimizeEffectGenie": "জিনি",
+  "minimizeEffectScale": "স্কেল"
 }

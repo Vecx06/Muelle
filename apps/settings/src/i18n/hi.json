@@ -213,5 +213,19 @@
     "गोल्डन गेट ब्रिज",
     "कोहरे वाली हरी पहाड़ियाँ",
     "नीली अमूर्त लहरें"
-  ]
+  ],
+  "macEdition": "Mac संस्करण",
+  "showLaunchpad": "Launchpad",
+  "showLaunchpadHint": "स्टार्ट के पास का आइकन Mac की तरह आपके सभी ऐप पन्नों पर दिखाता है।",
+  "spotlight": "Spotlight",
+  "spotlightHint": "Alt+Space से ऐप, फ़ाइलें, गणना और वेब खोजें।",
+  "downloadsStack": "डाउनलोड स्टैक के रूप में",
+  "downloadsStackHint": "डाउनलोड डॉक के ऊपर पंखे या ग्रिड में खुलता है, सबसे नया पहले।",
+  "stackView": "स्टैक दृश्य",
+  "stackViewAuto": "स्वचालित",
+  "stackViewFan": "पंखा",
+  "stackViewGrid": "ग्रिड",
+  "minimizeEffect": "मिनिमाइज़ प्रभाव",
+  "minimizeEffectGenie": "जिनी",
+  "minimizeEffectScale": "स्केल"
 }

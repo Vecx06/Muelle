@@ -7,6 +7,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod mac;
 mod navigation;
 mod wallpapers;
 mod weather;
@@ -18,7 +19,7 @@ use std::{env, io, path::PathBuf, process::Command, sync::Mutex, time::Duration}
 use muelle_config::Config;
 use muelle_shell::{autostart, dock_link, launcher};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindowBuilder};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 /// The dock is installed next to this app.
@@ -42,19 +43,23 @@ fn default_config() -> Config {
 
 #[tauri::command]
 async fn set_config(
+    app: AppHandle,
     patch: serde_json::Map<String, serde_json::Value>,
     preview_mascot: Option<bool>,
 ) -> Result<Config, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    let config = tauri::async_runtime::spawn_blocking(move || {
         let preview_mascot =
             preview_mascot.unwrap_or(false) && patch.contains_key("mascotCharacter");
         let config = muelle_config::update_preferences(&muelle_config::default_path(), patch)
             .map_err(|error| error.to_string())?;
         dock_link::notify_config_changed_with_preview(preview_mascot);
-        Ok(config)
+        Ok::<_, String>(config)
     })
     .await
-    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())??;
+    // Edición Mac: Launchpad, Spotlight and stacks follow the new settings.
+    mac::apply_preferences(&app, &config);
+    Ok(config)
 }
 
 /// Read-only animation preference for the Settings view. Windows remains
@@ -356,10 +361,22 @@ fn show_window(app: &AppHandle) {
 }
 
 fn main() {
+    // A launch from the dock's click passes the foreground on to the
+    // process already running, which opens Launchpad or a stack.
+    // SAFETY: No pointers; failure only means Windows keeps its default.
+    unsafe {
+        let _ = windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(
+            windows::Win32::UI::WindowsAndMessaging::ASFW_ANY,
+        );
+    }
     muelle_config::migrate_legacy_folder();
     let background = env::args().any(|arg| arg == UPDATE_ARG);
+    // Edición Mac: started by the dock to keep Launchpad, Spotlight and
+    // stacks ready in the background, with no Settings window.
+    let resident = env::args().any(|arg| arg == mac::RESIDENT_ARG);
     // The Start menu entry opens this app: it also brings back a dock the user quit.
     if !background
+        && !resident
         && !dock_link::is_running()
         && let Err(error) = dock_exe().and_then(|dock| Command::new(dock).spawn())
     {
@@ -368,6 +385,9 @@ fn main() {
     let result = tauri::Builder::default()
         // First, so a second launch exits before doing anything else.
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if mac::handle_arguments(app, &args) {
+                return;
+            }
             // The open window checks for updates itself; a background update
             // started meanwhile has nothing to do.
             if !args.iter().any(|arg| arg == UPDATE_ARG) {
@@ -387,9 +407,15 @@ fn main() {
             env::args().any(|arg| arg == navigation::WEATHER_ARG),
         ))
         .manage(weather::LocationRequest::default())
+        .manage(mac::Launcher::default())
+        .register_asynchronous_uri_scheme_protocol("icon", |_context, request, responder| {
+            mac::icons::handle(&request, responder);
+        })
         .manage(weather_cities::CitySearch::default())
         .setup(move |app| {
-            if background {
+            if resident {
+                mac::handle_arguments(app.handle(), &env::args().collect::<Vec<_>>());
+            } else if background {
                 tauri::async_runtime::spawn(update_in_background(app.handle().clone()));
             } else {
                 show_window(app.handle());
@@ -418,10 +444,27 @@ fn main() {
             weather::open_weather_attribution,
             wallpaper_preview,
             wallpapers::wallpaper_selection,
-            wallpapers::apply_wallpaper
+            wallpapers::apply_wallpaper,
+            mac::launcher_apps,
+            mac::launcher_open,
+            mac::launcher_reveal,
+            mac::launcher_search_files,
+            mac::launcher_stack_items,
+            mac::launcher_preferences,
+            mac::launcher_take_pending
         ])
-        .run(tauri::generate_context!());
-    if let Err(error) = result {
-        eprintln!("muelle-settings: {error}");
+        .build(tauri::generate_context!());
+    match result {
+        // Closing Settings leaves Launchpad, Spotlight and stacks running
+        // when they keep this process in the background.
+        Ok(app) => app.run(|_, event| {
+            if let RunEvent::ExitRequested { api, code, .. } = event
+                && code.is_none()
+                && mac::is_resident()
+            {
+                api.prevent_exit();
+            }
+        }),
+        Err(error) => eprintln!("muelle-settings: {error}"),
     }
 }

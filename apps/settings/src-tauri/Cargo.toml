@@ -26,7 +26,7 @@ png = "0.18"
 # Reuse the Dock's HTTP/TLS stack; instantiated only for an uncached choice.
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
 sha2 = "0.10"
-windows = { workspace = true, features = ["Devices_Geolocation", "Foundation", "Win32_System_Com", "Win32_UI_Shell"] }
+windows = { workspace = true, features = ["Devices_Geolocation", "Foundation", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 windows-core.workspace = true
 windows-future = "0.3"
 

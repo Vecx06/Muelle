@@ -213,5 +213,19 @@
     "金门大桥",
     "雾中青山",
     "蓝色抽象波浪"
-  ]
+  ],
+  "macEdition": "Mac 版",
+  "showLaunchpad": "启动台",
+  "showLaunchpadHint": "“开始”旁边的图标会像 Mac 一样分页显示你的所有应用。",
+  "spotlight": "聚焦搜索",
+  "spotlightHint": "按 Alt+空格 搜索应用、文件、计算和网页。",
+  "downloadsStack": "下载堆栈",
+  "downloadsStackHint": "“下载”在程序坞上方以扇形或网格打开，最新的在前。",
+  "stackView": "堆栈显示方式",
+  "stackViewAuto": "自动",
+  "stackViewFan": "扇形",
+  "stackViewGrid": "网格",
+  "minimizeEffect": "最小化效果",
+  "minimizeEffectGenie": "神奇效果",
+  "minimizeEffectScale": "缩放效果"
 }

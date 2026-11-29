@@ -7,6 +7,10 @@ export type MascotCharacter = "crab" | "cat" | "fox" | "capybara" | "mochi" | "g
 export type DockPosition = "left" | "bottom" | "right";
 export type DockDensity = "compact" | "normal" | "spacious";
 export type DockAutoHideSpeed = "smooth" | "normal" | "fast";
+/** Edición Mac: how the Downloads stack opens. */
+export type StackView = "auto" | "fan" | "grid";
+/** Edición Mac: how windows fly into the dock. */
+export type MinimizeEffect = "genie" | "scale";
 /** View of the existing two settings; saved atomically as a mutually exclusive pair. */
 export type DockHidingMode = "visible" | "automatic" | "intelligent";
 /** `auto` follows Windows' light or dark mode. */
@@ -34,6 +38,12 @@ export interface Config {
   showStart: boolean;
   showTrash: boolean;
   showDownloads: boolean;
+  /** Edición Mac (all optional: older files lack them). */
+  showLaunchpad?: boolean;
+  downloadsStack?: boolean;
+  stackView?: StackView;
+  spotlight?: boolean;
+  minimizeEffect?: MinimizeEffect;
   pinExplorer: boolean;
   genie: boolean;
   genieSpeed: GenieSpeed;

@@ -213,5 +213,19 @@
     "Golden Gate Bridge",
     "Misty green hills",
     "Blue abstract waves"
-  ]
+  ],
+  "macEdition": "Mac edition",
+  "showLaunchpad": "Launchpad",
+  "showLaunchpadHint": "An icon next to Start shows all your apps on pages, like on a Mac.",
+  "spotlight": "Spotlight",
+  "spotlightHint": "Alt+Space opens a search for apps, files, math and the web.",
+  "downloadsStack": "Downloads as a stack",
+  "downloadsStackHint": "Downloads opens above the dock as a fan or a grid, newest first.",
+  "stackView": "Stack view",
+  "stackViewAuto": "Automatic",
+  "stackViewFan": "Fan",
+  "stackViewGrid": "Grid",
+  "minimizeEffect": "Minimize effect",
+  "minimizeEffectGenie": "Genie",
+  "minimizeEffectScale": "Scale"
 }

@@ -213,5 +213,19 @@
     "Ponte Golden Gate",
     "Colinas verdes com neblina",
     "Ondas abstratas azuis"
-  ]
+  ],
+  "macEdition": "Edição Mac",
+  "showLaunchpad": "Launchpad",
+  "showLaunchpadHint": "Um ícone ao lado de Iniciar mostra todos os seus apps em páginas, como no Mac.",
+  "spotlight": "Spotlight",
+  "spotlightHint": "Alt+Espaço abre uma busca de apps, arquivos, contas e na web.",
+  "downloadsStack": "Downloads como pilha",
+  "downloadsStackHint": "Downloads abre acima do dock em leque ou em grade, do mais novo ao mais antigo.",
+  "stackView": "Visualização da pilha",
+  "stackViewAuto": "Automática",
+  "stackViewFan": "Leque",
+  "stackViewGrid": "Grade",
+  "minimizeEffect": "Efeito ao minimizar",
+  "minimizeEffectGenie": "Gênio",
+  "minimizeEffectScale": "Escala"
 }

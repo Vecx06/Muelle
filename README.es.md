@@ -9,6 +9,27 @@
   [English](README.md) · **Español** · [Français](README.fr.md)
 </div>
 
+> **Edición Mac** (este fork, [Vecx06/Muelle](https://github.com/Vecx06/Muelle)):
+> suma a Muelle lo que le faltaba para sentirse como un Mac.
+>
+> - **Launchpad**: un ícono junto a Inicio abre todas tus apps a pantalla
+>   completa sobre el fondo desenfocado, en páginas de 7 × 5 con puntos,
+>   rueda o arrastre para pasar de página, búsqueda al escribir y modo
+>   edición (mantén apretado un ícono: tiemblan y se ordenan arrastrando).
+> - **Spotlight**: <kbd>Alt</kbd>+<kbd>Espacio</kbd> abre la barra de
+>   búsqueda: apps, documentos y carpetas, calculadora (`15% de 300`,
+>   `sqrt(81)`, `2^10`; <kbd>↵</kbd> copia el resultado) y búsqueda en la
+>   web. <kbd>Ctrl</kbd>+<kbd>↵</kbd> muestra el archivo en su carpeta.
+> - **Pilas**: Descargas se abre sobre el dock en abanico o en cuadrícula,
+>   con miniaturas y lo más nuevo primero (Automática, Abanico o
+>   Cuadrícula, como en macOS).
+> - **Efecto Escala** al minimizar, además del genio.
+>
+> Todo se activa o desactiva en Ajustes → Dock → *Edición Mac* y Ajustes →
+> Ventanas. El instalador está en
+> [Releases del fork](https://github.com/Vecx06/Muelle/releases/latest);
+> las actualizaciones oficiales no reemplazan esta edición.
+
 Muelle sustituye la barra de tareas de Windows por un dock personalizable y una
 barra superior opcional al estilo de macOS. Está hecho para Windows 10 y 11 y sigue
 en desarrollo activo.

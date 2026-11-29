@@ -34,6 +34,16 @@
     Sleep 100
     IntOp $R8 $R8 + 1
   ${Loop}
+  ; Edición Mac: Launchpad, Spotlight and stacks keep muelle-settings.exe
+  ; in the background. It closes too (the dock starts it again), so its
+  ; file can be replaced without asking the user to close Muelle.
+  nsis_tauri_utils::FindProcessCurrentUser "muelle-settings.exe"
+  Pop $R9
+  ${If} $R9 = 0
+    nsis_tauri_utils::KillProcessCurrentUser "muelle-settings.exe"
+    Pop $R9
+    Sleep 200
+  ${EndIf}
   StrCpy $MuelleTaskbarRestored 0
   ${If} $MuelleDockStopped = 1
     !insertmacro MUELLE_RESTORE_TASKBAR

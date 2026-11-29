@@ -8,6 +8,48 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ## [Unreleased]
 
+## [0.2.0] — Edición Mac (fork Vecx06/Muelle)
+
+### English
+
+- Launchpad: a dock item next to Start shows every installed app full screen
+  over the blurred wallpaper, on 7 × 5 pages with page dots, wheel and drag
+  paging, type-to-search and an edit mode (press and hold: icons jiggle and
+  reorder by dragging; the order is kept).
+- Spotlight: Alt+Space opens a search bar for apps, documents, folders, math
+  (copy the result with Enter) and the web. Ctrl+Enter shows a file in its
+  folder. Files are searched by name in the user's folders from an
+  in-memory index.
+- Stacks: Downloads opens above the dock as a fan or a grid with thumbnails,
+  newest first (Automatic, Fan or Grid, as on macOS).
+- Scale minimize effect, as an alternative to the genie.
+- Launchpad, Spotlight and stacks live in the Settings process, kept in the
+  background with their windows ready; the dock reaches it with a posted
+  message. The installer closes it before replacing files.
+- The fork builds and publishes its own unsigned installer; official updates
+  do not replace this edition.
+
+### Español
+
+- Launchpad: un ícono junto a Inicio muestra todas las apps a pantalla
+  completa sobre el fondo desenfocado, en páginas de 7 × 5 con puntos, rueda
+  y arrastre para pasar de página, búsqueda al escribir y modo edición
+  (mantener apretado: los íconos tiemblan y se ordenan arrastrando; el orden
+  se guarda).
+- Spotlight: Alt+Espacio abre una barra de búsqueda de apps, documentos,
+  carpetas, cálculos (↵ copia el resultado) y la web. Ctrl+↵ muestra el
+  archivo en su carpeta. Los archivos se buscan por nombre en las carpetas
+  del usuario, desde un índice en memoria.
+- Pilas: Descargas se abre sobre el dock en abanico o en cuadrícula, con
+  miniaturas y lo más nuevo primero (Automática, Abanico o Cuadrícula, como
+  en macOS).
+- Efecto Escala al minimizar, como alternativa al genio.
+- Launchpad, Spotlight y las pilas viven en el proceso de Ajustes, que queda
+  en segundo plano con sus ventanas listas; el dock le habla con un mensaje.
+  El instalador lo cierra antes de reemplazar archivos.
+- El fork compila y publica su propio instalador sin firmar; las
+  actualizaciones oficiales no reemplazan esta edición.
+
 ## [0.1.28]
 
 ### English

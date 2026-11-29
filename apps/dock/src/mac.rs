@@ -21,7 +21,9 @@ fn settings_exe() -> Option<PathBuf> {
 }
 
 fn wanted(config: &Config) -> bool {
-    config.show_launchpad || config.spotlight || config.downloads_stack
+    // MUELLE_NO_LAUNCHER: the dock alone, for comparisons in tests.
+    env::var_os("MUELLE_NO_LAUNCHER").is_none()
+        && (config.show_launchpad || config.spotlight || config.downloads_stack)
 }
 
 fn spawn(arguments: &[String]) {

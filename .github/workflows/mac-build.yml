@@ -54,6 +54,14 @@ jobs:
         shell: pwsh
         run: ./scripts/build-installer.ps1
 
+      # Capturas de pantalla reales del dock, Launchpad, Spotlight y la pila
+      # en este Windows, y lo que escriben en stderr; van a la release.
+      - name: Smoke test on Windows
+        continue-on-error: true
+        timeout-minutes: 6
+        shell: pwsh
+        run: ./scripts/Smoke-MacEdition.ps1 -Release target/release -Out smoke
+
       - name: Publish pre-release
         shell: pwsh
         env:
@@ -84,7 +92,8 @@ jobs:
           }
           $manifest | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 out/latest.json
           $notes = "Edición Mac de Muelle (fork de crafter-station/Muelle).`n`nCommit: $env:GITHUB_SHA`nSHA-256 de Muelle-Setup.exe: $sha"
-          gh release create $tag out/Muelle-Setup.exe out/latest.json --target $env:GITHUB_SHA --latest `
+          $smoke = @(Get-ChildItem smoke -File -ErrorAction SilentlyContinue | ForEach-Object FullName)
+          gh release create $tag out/Muelle-Setup.exe out/latest.json @smoke --target $env:GITHUB_SHA --latest `
             --title "Muelle Mac $version (build $env:GITHUB_RUN_NUMBER)" --notes $notes
           if ($LASTEXITCODE) { throw 'gh release create failed' }
           "Publicado $tag ($sha)" >> $env:GITHUB_STEP_SUMMARY

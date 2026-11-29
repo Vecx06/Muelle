@@ -7,8 +7,8 @@ use muelle_shell::{icons::IconImage, recycle_bin, tracker};
 use crate::{assets::fallback_name, strings::text};
 
 use super::{
-    App, Asset, GROUP_LABEL_CHARS, Role, START_ID, WINDOW_TITLE_CHARS, preferences::explorer_id,
-    shorten, window_of,
+    App, Asset, GROUP_LABEL_CHARS, LAUNCHPAD_ID, Role, START_ID, WINDOW_TITLE_CHARS,
+    preferences::explorer_id, shorten, window_of,
 };
 
 impl App {
@@ -105,7 +105,7 @@ impl App {
             } else {
                 ""
             };
-            let visual = if id == START_ID || window_of(id).is_some() {
+            let visual = if id == START_ID || id == LAUNCHPAD_ID || window_of(id).is_some() {
                 None
             } else {
                 self.icons.get(id, variant)
@@ -126,9 +126,13 @@ impl App {
                 );
                 continue;
             }
-            if id == START_ID {
-                let icon = self.gfx.start_brush(wanted).ok();
-                let label = self.gfx.label_brush(text().start, scale, light, edge).ok();
+            if id == START_ID || id == LAUNCHPAD_ID {
+                let (icon, name) = if id == START_ID {
+                    (self.gfx.start_brush(wanted).ok(), text().start)
+                } else {
+                    (self.gfx.launchpad_brush(wanted).ok(), text().launchpad)
+                };
+                let label = self.gfx.label_brush(name, scale, light, edge).ok();
                 self.assets.insert(
                     id.clone(),
                     Asset {

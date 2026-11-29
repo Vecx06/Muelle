@@ -20,6 +20,7 @@ pub(super) const TEXT: Strings = Strings {
     turn_hiding_off: "Turn Hiding &Off",
     quit_dock: "Quit &Muelle",
     start: "Start",
+    launchpad: "Launchpad",
     remove: "Remove",
     close_window: "&Close",
     ungroup: "&Ungroup",

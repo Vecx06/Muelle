@@ -1091,6 +1091,86 @@ impl Gfx {
         })
     }
 
+    /// Edición Mac: the Launchpad item, an app grid (3 × 3 dots) on an
+    /// indigo-to-violet tile with the margins and corners of [`start_brush`].
+    pub fn launchpad_brush(&self, side: u32) -> Result<CompositionSurfaceBrush> {
+        let size = side as f32;
+        self.draw(side, side, |dc| {
+            let inset = size * 0.08;
+            let tile = D2D_RECT_F {
+                left: inset,
+                top: inset,
+                right: size - inset,
+                bottom: size - inset,
+            };
+            let radius = (size - 2.0 * inset) * 0.225;
+            let stops = [
+                D2D1_GRADIENT_STOP {
+                    position: 0.0,
+                    color: rgb(0.46, 0.45, 0.98, 1.0),
+                },
+                D2D1_GRADIENT_STOP {
+                    position: 1.0,
+                    color: rgb(0.62, 0.27, 0.90, 1.0),
+                },
+            ];
+            // SAFETY: Brushes live for the duration of the drawing calls.
+            unsafe {
+                let collection = dc.CreateGradientStopCollection(
+                    &stops,
+                    D2D1_COLOR_SPACE_SRGB,
+                    D2D1_COLOR_SPACE_SRGB,
+                    D2D1_BUFFER_PRECISION_8BPC_UNORM,
+                    D2D1_EXTEND_MODE_CLAMP,
+                    D2D1_COLOR_INTERPOLATION_MODE_PREMULTIPLIED,
+                )?;
+                let gradient = dc.CreateLinearGradientBrush(
+                    &D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
+                        startPoint: Vector2 {
+                            X: 0.0,
+                            Y: tile.top,
+                        },
+                        endPoint: Vector2 {
+                            X: 0.0,
+                            Y: tile.bottom,
+                        },
+                    },
+                    None,
+                    &collection,
+                )?;
+                dc.FillRoundedRectangle(
+                    &D2D1_ROUNDED_RECT {
+                        rect: tile,
+                        radiusX: radius,
+                        radiusY: radius,
+                    },
+                    &gradient,
+                );
+
+                let white = dc.CreateSolidColorBrush(&rgb(1.0, 1.0, 1.0, 0.96), None)?;
+                let pitch = size * 0.19;
+                let dot = size * 0.062;
+                let center = size / 2.0;
+                for row in -1..=1 {
+                    for column in -1..=1 {
+                        dc.FillEllipse(
+                            &D2D1_ELLIPSE {
+                                point: Vector2 {
+                                    X: center + column as f32 * pitch,
+                                    Y: center + row as f32 * pitch,
+                                },
+                                radiusX: dot,
+                                radiusY: dot,
+                            },
+                            &white,
+                        );
+                    }
+                }
+            }
+            Ok(())
+        })
+    }
+
     /// Plain text on a transparent background (menu bar).
     pub fn text_brush(&self, text: &str, scale: f32, bold: bool, ink: Ink) -> Result<LabelBrush> {
         self.text_brush_sized(text, scale, 13.0, bold, ink)

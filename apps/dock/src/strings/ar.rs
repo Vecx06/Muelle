@@ -13,6 +13,7 @@ pub(super) const TEXT: Strings = Strings {
     turn_hiding_off: "إيقاف الإخفاء التلقائي",
     quit_dock: "إنهاء Muelle",
     start: "ابدأ",
+    launchpad: "Launchpad",
     remove: "إزالة",
     close_window: "إغلاق",
     ungroup: "فك التجميع",

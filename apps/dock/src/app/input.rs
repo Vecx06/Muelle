@@ -330,8 +330,11 @@ impl App {
                 None
             }
             Role::Start => Some(Outside::OpenStart),
+            Role::Launchpad => Some(Outside::OpenLaunchpad),
             Role::Window => window_of(&id).and_then(|hwnd| self.activating(vec![hwnd])),
             Role::Shortcuts => self.folder_menu(id)?,
+            // Edición Mac: Downloads opens as a stack, like on macOS.
+            Role::Folder if self.config.downloads_stack => self.stack_request()?,
             Role::Folder | Role::Trash => Some(Outside::Open(id)),
         })
     }

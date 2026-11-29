@@ -138,6 +138,7 @@ pub(super) fn forget_shortcuts_folder(config: &Config) -> Result<()> {
 pub(super) fn fixed_item_preference(role: Role) -> Option<&'static str> {
     match role {
         Role::Start => Some("showStart"),
+        Role::Launchpad => Some("showLaunchpad"),
         Role::Folder => Some("showDownloads"),
         Role::Trash => Some("showTrash"),
         _ => None,
@@ -171,6 +172,7 @@ impl App {
         if config == self.config {
             return Ok(());
         }
+        crate::mac::start_if_wanted(&config);
         self.stop_mascot();
         if config.language != self.config.language {
             strings::set_language(config.language);

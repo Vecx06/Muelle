@@ -11,7 +11,7 @@ use windows::{
         UI::{
             Shell::{
                 IShellItem, IShellItem2, IShellItemImageFactory, SHCreateItemFromParsingName,
-                SHDefExtractIconW, SIIGBF_ICONONLY,
+                SHDefExtractIconW, SIIGBF_ICONONLY, SIIGBF_RESIZETOFIT,
             },
             WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO},
         },
@@ -186,6 +186,28 @@ pub fn item_icon(item: &IShellItem, size: u32) -> Option<IconImage> {
         OwnedBitmap(
             factory
                 .GetImage(SIZE { cx: side, cy: side }, SIIGBF_ICONONLY)
+                .ok()?,
+        )
+    };
+    read_pixels(&bitmap)
+}
+
+/// What Explorer shows for `path` in its large views: a picture's or a
+/// video's thumbnail when it has one, its icon otherwise; at most `size`
+/// pixels on a side (a thumbnail keeps its proportions). Edición Mac: the
+/// items of stacks and Spotlight.
+///
+/// Requires COM to be initialized on the calling thread.
+#[must_use]
+pub fn path_thumbnail(path: &str, size: u32) -> Option<IconImage> {
+    let side = size as i32;
+    // SAFETY: The item and its factory are ours; the bitmap is owned from here.
+    let bitmap = unsafe {
+        let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(path), None).ok()?;
+        let factory: IShellItemImageFactory = item.cast().ok()?;
+        OwnedBitmap(
+            factory
+                .GetImage(SIZE { cx: side, cy: side }, SIIGBF_RESIZETOFIT)
                 .ok()?,
         )
     };

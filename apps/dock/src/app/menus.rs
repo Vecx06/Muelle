@@ -40,6 +40,8 @@ pub(super) fn run_outside(outside: Outside) {
         Outside::Open(id) => submit(ShellAction::Open { id }),
         Outside::OpenWeatherSettings => submit(ShellAction::WeatherSettings),
         Outside::OpenStart => launcher::open_start_menu(),
+        Outside::OpenLaunchpad => crate::mac::open_launchpad(),
+        Outside::OpenStack { anchor, edge } => crate::mac::open_stack(anchor, edge),
         Outside::Activate(windows) => launcher::activate(&windows),
         Outside::Minimize(windows) => launcher::minimize(&windows),
         Outside::Reveal(path) => submit(ShellAction::Reveal { path }),
@@ -196,6 +198,18 @@ impl App {
             placement,
             dark: !crate::appearance::light(),
         }))
+    }
+
+    /// Edición Mac: the Downloads stack, opening just off its icon (the one
+    /// under the pointer).
+    pub(super) fn stack_request(&mut self) -> Result<Option<Outside>> {
+        let Some(anchor) = self.hovered.and_then(|index| self.anchor_beside(index)) else {
+            return Ok(None);
+        };
+        let edge = self.position();
+        self.close_preview();
+        self.close_group_view();
+        Ok(Some(Outside::OpenStack { anchor, edge }))
     }
 
     /// Where a menu for the icon at `index` opens: just off it, on the side
@@ -438,7 +452,7 @@ impl App {
                 items.push(MenuItem::Separator);
                 items.push(MenuItem::action(CMD_UNGROUP, t.ungroup));
             }
-            Role::Start => items.push(MenuItem::action(CMD_OPEN, t.open)),
+            Role::Start | Role::Launchpad => items.push(MenuItem::action(CMD_OPEN, t.open)),
             Role::Window => {
                 items.push(MenuItem::action(CMD_OPEN, t.open));
                 items.push(MenuItem::Separator);
@@ -514,6 +528,7 @@ impl App {
                 None
             }
             CMD_OPEN if role == Role::Start => Some(Outside::OpenStart),
+            CMD_OPEN if role == Role::Launchpad => Some(Outside::OpenLaunchpad),
             CMD_OPEN if role == Role::Window => {
                 window_of(&id).and_then(|hwnd| self.activating(vec![hwnd]))
             }
@@ -525,6 +540,7 @@ impl App {
             CMD_HIDE_FIXED => {
                 let saved = hide_fixed_item(&muelle_config::default_path(), role)?;
                 self.config.show_start = saved.show_start;
+                self.config.show_launchpad = saved.show_launchpad;
                 self.config.show_downloads = saved.show_downloads;
                 self.config.show_trash = saved.show_trash;
                 self.refresh()?;

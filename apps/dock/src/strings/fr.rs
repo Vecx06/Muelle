@@ -20,6 +20,7 @@ pub(super) const TEXT: Strings = Strings {
     turn_hiding_off: "Désactiver le &masquage automatique",
     quit_dock: "&Quitter Muelle",
     start: "Démarrer",
+    launchpad: "Launchpad",
     remove: "Retirer",
     close_window: "&Fermer",
     ungroup: "&Dégrouper",

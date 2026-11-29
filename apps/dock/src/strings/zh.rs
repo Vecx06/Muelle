@@ -13,6 +13,7 @@ pub(super) const TEXT: Strings = Strings {
     turn_hiding_off: "关闭自动隐藏",
     quit_dock: "退出 Muelle",
     start: "开始",
+    launchpad: "启动台",
     remove: "移除",
     close_window: "关闭",
     ungroup: "取消分组",

@@ -277,6 +277,8 @@ const MERGE_SIDE: f32 = 0.25;
 const GROUP_LABEL_CHARS: usize = 48;
 
 const START_ID: &str = "muelle:start";
+/// Edición Mac: the dock item that opens Launchpad.
+const LAUNCHPAD_ID: &str = "muelle:launchpad";
 const WINDOW_ID_PREFIX: &str = "muelle:window:";
 const WINDOW_TITLE_CHARS: usize = 40;
 /// Fraction of a thumbnail slot covered by the app badge (see `scene`).
@@ -378,6 +380,8 @@ enum Role {
     /// Pinned apps gathered in one icon; a click unfolds them.
     Group,
     Start,
+    /// Edición Mac: opens Launchpad, every installed app on full pages.
+    Launchpad,
     /// A minimized window, shown as a live thumbnail.
     Window,
     Folder,
@@ -400,6 +404,13 @@ fn window_of(id: &str) -> Option<isize> {
 pub(crate) enum Outside {
     Open(String),
     OpenStart,
+    /// Edición Mac: Launchpad, or the Downloads stack opening from `anchor`
+    /// (a screen point just off its icon).
+    OpenLaunchpad,
+    OpenStack {
+        anchor: POINT,
+        edge: DockEdge,
+    },
     Activate(Vec<isize>),
     Minimize(Vec<isize>),
     EndTask(PreparedEndTask),

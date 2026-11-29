@@ -13,6 +13,7 @@ pub(super) const TEXT: Strings = Strings {
     turn_hiding_off: "স্বয়ংক্রিয়ভাবে লুকানো বন্ধ করুন",
     quit_dock: "Muelle থেকে প্রস্থান",
     start: "স্টার্ট",
+    launchpad: "Launchpad",
     remove: "সরান",
     close_window: "বন্ধ করুন",
     ungroup: "গ্রুপ ভাঙুন",

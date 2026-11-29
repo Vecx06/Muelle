@@ -13,6 +13,7 @@ pub mod imagery;
 pub mod jumplist;
 pub mod keyboard;
 pub mod launcher;
+pub mod launcher_link;
 pub mod log;
 pub mod monitor;
 pub mod names;

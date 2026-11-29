@@ -23,6 +23,7 @@ mod folder_menu;
 mod gfx;
 mod group_view;
 mod guard;
+mod mac;
 mod mascot;
 mod media;
 mod menu;
@@ -150,5 +151,17 @@ fn initialize_dock() -> Result<()> {
     let _ = std::thread::Builder::new()
         .name("muelle-autostart".into())
         .spawn(autostart::migrate);
+    // Edición Mac: Launchpad, Spotlight and stacks wait in the background,
+    // started a moment after the dock so they do not slow it down.
+    let _ = std::thread::Builder::new()
+        .name("muelle-mac".into())
+        .spawn(|| {
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            if let Ok(Some(config)) = muelle_config::load(&muelle_config::default_path()) {
+                mac::start_if_wanted(&config);
+            } else {
+                mac::start_if_wanted(&muelle_config::Config::default());
+            }
+        });
     app::run()
 }

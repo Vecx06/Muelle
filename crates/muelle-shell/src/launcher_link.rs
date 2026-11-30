@@ -9,7 +9,8 @@ use windows::{
     Win32::{
         Foundation::{HWND, LPARAM, WPARAM},
         UI::WindowsAndMessaging::{
-            FindWindowExW, HWND_MESSAGE, PostMessageW, RegisterWindowMessageW,
+            FindWindowExW, GetWindowThreadProcessId, HWND_MESSAGE, PostMessageW,
+            RegisterWindowMessageW,
         },
     },
     core::{PCWSTR, w},
@@ -115,6 +116,18 @@ pub fn grant_foreground() {
 fn window() -> Option<HWND> {
     // SAFETY: Read-only lookup among message-only windows.
     unsafe { FindWindowExW(Some(HWND_MESSAGE), None, WINDOW_CLASS, PCWSTR::null()).ok() }
+}
+
+/// The process that shows Launchpad, Spotlight and stacks, if running.
+/// Its windows are part of Muelle, not apps: a full-screen Launchpad must
+/// not hide the dock, which stays over it as on macOS.
+#[must_use]
+pub fn owner_process() -> Option<u32> {
+    let hwnd = window()?;
+    let mut pid = 0u32;
+    // SAFETY: Read-only query on a window handle.
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&raw mut pid)) };
+    (pid != 0).then_some(pid)
 }
 
 /// `true` if Launchpad, Spotlight and stacks are ready in the background.

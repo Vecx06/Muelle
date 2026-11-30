@@ -19,15 +19,56 @@ $dock = (Resolve-Path (Join-Path $Release 'muelle.exe')).Path
 $settings = (Resolve-Path (Join-Path $Release 'muelle-settings.exe')).Path
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class MuelleWindows {
+    public delegate bool EnumProc(IntPtr hwnd, IntPtr data);
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc proc, IntPtr data);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hwnd, int index);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, StringBuilder text, int size);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int size);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
+    public static List<string> Describe(uint[] pids) {
+        var lines = new List<string>();
+        var front = GetForegroundWindow();
+        EnumWindows((hwnd, data) => {
+            uint pid; GetWindowThreadProcessId(hwnd, out pid);
+            if (Array.IndexOf(pids, pid) < 0) return true;
+            var cls = new StringBuilder(128); GetClassName(hwnd, cls, 128);
+            var title = new StringBuilder(128); GetWindowText(hwnd, title, 128);
+            RECT r; GetWindowRect(hwnd, out r);
+            int cloaked; DwmGetWindowAttribute(hwnd, 14, out cloaked, 4);
+            lines.Add(String.Format("pid={0} visible={1} cloaked={2} front={3} exstyle=0x{4:x} rect=({5},{6},{7},{8}) class='{9}' title='{10}'",
+                pid, IsWindowVisible(hwnd), cloaked, hwnd == front, GetWindowLong(hwnd, -20), r.Left, r.Top, r.Right, r.Bottom, cls, title));
+            return true;
+        }, IntPtr.Zero);
+        return lines;
+    }
+}
+"@
+
 function Shot([string]$name) {
     $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-    $mode = [System.Drawing.CopyPixelOperation]::SourceCopy -bor [System.Drawing.CopyPixelOperation]::CaptureBlt
-    $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size, $mode)
+    $graphics.CopyFromScreen($bounds.X, $bounds.Y, 0, 0, $bounds.Size)
     $bitmap.Save((Join-Path $Out "smoke-$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $graphics.Dispose(); $bitmap.Dispose()
     "captura $name ($($bounds.Width)x$($bounds.Height))"
+}
+
+function Windows([string]$name) {
+    $pids = @(Get-Process muelle, muelle-settings -ErrorAction SilentlyContinue | ForEach-Object { [uint32]$_.Id })
+    if ($pids.Count -eq 0) { return }
+    [MuelleWindows]::Describe([uint32[]]$pids) | Set-Content (Join-Path $Out "smoke-$name-ventanas.txt")
 }
 
 function Processes([string]$name) {
@@ -57,6 +98,7 @@ Start-Process $dock -RedirectStandardError (Join-Path $Out 'smoke-1-dock-stderr.
 Start-Sleep 15
 Shot '1-dock-solo'
 Processes '1'
+Windows '1'
 Stop-Muelle
 Remove-Item Env:MUELLE_NO_LAUNCHER
 
@@ -65,12 +107,14 @@ Start-Process $dock -RedirectStandardError (Join-Path $Out 'smoke-2-dock-stderr.
 Start-Sleep 20
 Shot '2-dock-con-launcher'
 Processes '2'
+Windows '2'
 
 # 3. Launchpad, Spotlight y la pila, pedidos como los pide el dock.
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 Start-Process $settings -ArgumentList '--launcher', '--launchpad' -RedirectStandardError (Join-Path $Out 'smoke-3-settings-stderr.txt')
 Start-Sleep 5
 Shot '3-launchpad'
+Windows '3'
 Start-Process $settings -ArgumentList '--launcher', '--spotlight'
 Start-Sleep 4
 Shot '4-spotlight'
@@ -81,11 +125,14 @@ Start-Process $settings -ArgumentList '--launcher', '--stack-bottom', $x, $y
 Start-Sleep 4
 Shot '5-pila'
 Processes '5'
+Windows '5'
 
 Stop-Muelle
 $log = Join-Path $env:LOCALAPPDATA 'Muelle\muelle.log'
 if (Test-Path $log) { Copy-Item $log (Join-Path $Out 'smoke-muelle.log') }
 Get-ChildItem $Out | Select-Object Name, Length | Format-Table | Out-String | Write-Host
+# Los archivos vacíos no se pueden adjuntar a una release.
+Get-ChildItem $Out -File | Where-Object Length -eq 0 | Remove-Item
 foreach ($text in Get-ChildItem $Out -Filter 'smoke-*.txt') {
     Write-Host "----- $($text.Name)"
     Get-Content $text.FullName -ErrorAction SilentlyContinue | Select-Object -First 80 | Write-Host

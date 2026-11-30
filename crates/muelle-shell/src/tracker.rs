@@ -517,7 +517,9 @@ pub fn foreground_is_fullscreen(screen: RECT) -> bool {
         }
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        if pid == GetCurrentProcessId() {
+        // Our own windows, and Launchpad, Spotlight and stacks (Edición
+        // Mac), are not full-screen apps: the dock stays over them.
+        if pid == GetCurrentProcessId() || crate::launcher_link::owner_process() == Some(pid) {
             return false;
         }
         fullscreen_owner_chain(hwnd, screen)

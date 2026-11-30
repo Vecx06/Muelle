@@ -5,6 +5,8 @@ import { Launchpad } from "./Launchpad";
 import { Spotlight } from "./Spotlight";
 import { Stack } from "./Stack";
 import { type LauncherTexts, isRtl, launcherTexts } from "./strings";
+import "@fontsource-variable/inter/opsz.css";
+import { installSprings } from "./spring";
 import "./launcher.css";
 
 type View = "launchpad" | "spotlight" | "stack";
@@ -50,6 +52,7 @@ function Root({ view }: { view: View }) {
   }
 }
 
+installSprings();
 const view = currentView();
 document.body.dataset.view = view;
 void ready().then(() => {

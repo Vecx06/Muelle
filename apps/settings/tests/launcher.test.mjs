@@ -105,3 +105,64 @@ test("fan items rise from the dock icon and curve away without overlapping", () 
   }
   assert.ok(spots[0].y < 1000);
 });
+
+const model = await load("../src/launcher/launchpadModel.ts");
+const app = (id, name = id) => ({ id, name });
+
+test("launchpad keeps saved order and folders, adds new apps alphabetically", () => {
+  const apps = [app("c", "Chrome"), app("a", "Arc"), app("s", "Steam"), app("e", "Epic Games"), app("n", "Nuevo")];
+  const saved = model.parseSaved(["s", { folder: "f1", name: "Juegos", apps: ["e", "x-uninstalled"] }, "c", 42, null]);
+  const tiles = model.arrange(apps, saved, "es");
+  // La carpeta quedó con una sola app instalada: vuelve a ser esa app.
+  assert.deepEqual(tiles.map((t) => t.id), ["s", "e", "c", "a", "n"]);
+  const withFolder = model.arrange(apps, [{ folder: "f1", name: "Juegos", apps: ["s", "e"] }, "c"], "es");
+  assert.equal(withFolder[0].kind, "folder");
+  assert.deepEqual(withFolder[0].apps.map((a) => a.id), ["s", "e"]);
+  assert.deepEqual(model.serialize(withFolder)[0], { folder: "f1", name: "Juegos", apps: ["s", "e"] });
+  assert.equal(model.allApps(withFolder).length, 5);
+});
+
+test("dropping an app on another makes a named folder, on a folder adds to it", () => {
+  const tiles = model.arrange([app("s", "Steam"), app("v", "VALORANT"), app("r", "Roblox"), app("w", "Word")], ["s", "v", "r", "w"], "es");
+  let id = 0;
+  const named = (apps) => model.guessCategory(apps) ?? "Carpeta";
+  const one = model.dropOnto(tiles, "v", "s", named, () => `f${++id}`);
+  assert.deepEqual(one.map((t) => t.id), ["f1", "r", "w"]);
+  assert.equal(one[0].name, "games");
+  const two = model.dropOnto(one, "r", "f1", named, () => `f${++id}`);
+  assert.deepEqual(two[0].apps.map((a) => a.id), ["s", "v", "r"]);
+  assert.deepEqual(model.dropOnto(two, "f1", "w", named, () => "x").map((t) => t.id), ["f1", "w"], "una carpeta no entra en otra");
+});
+
+test("taking apps out of a folder dissolves it when one app is left", () => {
+  const tiles = [{ kind: "folder", id: "f", name: "X", apps: [app("a"), app("b")] }, { kind: "app", id: "c", app: app("c") }];
+  const out = model.takeOut(tiles, "f", "b", 2);
+  assert.deepEqual(out.map((t) => `${t.kind}:${t.id}`), ["app:a", "app:c", "app:b"]);
+  const three = [{ kind: "folder", id: "f", name: "X", apps: [app("a"), app("b"), app("d")] }];
+  const kept = model.takeOut(three, "f", "a", 0);
+  assert.equal(kept[0].id, "a");
+  assert.deepEqual(kept[1].apps.map((x) => x.id), ["b", "d"]);
+  assert.deepEqual(model.moveInFolder(three, "f", "d", 0)[0].apps.map((x) => x.id), ["d", "a", "b"]);
+  assert.equal(model.rename(three, "f", "Mías")[0].name, "Mías");
+});
+
+test("folder names follow what the apps have in common", () => {
+  assert.equal(model.guessCategory([app("1", "Word"), app("2", "Excel")]), "productivity");
+  assert.equal(model.guessCategory([app("1", "Visual Studio Code"), app("2", "Terminal")]), "development");
+  assert.equal(model.guessCategory([app("1", "Discord"), app("2", "Spotify"), app("3", "Telegram")]), "social");
+  assert.equal(model.guessCategory([app("1", "Zzz"), app("2", "Qqq")]), null);
+});
+
+const { springAt, springCurve, SPRINGS } = await load("../src/launcher/spring.ts");
+
+test("springs start at 0, settle at 1 and bounce only when underdamped", () => {
+  for (const spring of Object.values(SPRINGS)) {
+    assert.equal(springAt(spring, 0), 0);
+    const curve = springCurve(spring);
+    assert.ok(curve.easing.startsWith("linear(0, ") && curve.easing.endsWith(", 1)"));
+    assert.ok(curve.duration > 150 && curve.duration < 1500, `${curve.duration} ms`);
+  }
+  const peak = (spring) => Math.max(...Array.from({ length: 200 }, (_, i) => springAt(spring, i / 100)));
+  assert.ok(peak(SPRINGS.bouncy) > 1.03, "rebota");
+  assert.ok(peak({ stiffness: 200, damping: 40 }) <= 1.0001, "crítico: no rebota");
+});

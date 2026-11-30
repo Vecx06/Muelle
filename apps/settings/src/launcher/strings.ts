@@ -1,4 +1,5 @@
 /** Textos de Launchpad, Spotlight y Pilas en los ocho idiomas de Muelle. */
+import type { FolderCategory } from "./launchpadModel";
 
 export interface LauncherTexts {
   search: string;
@@ -22,6 +23,15 @@ export interface LauncherTexts {
   editDone: string;
   today: string;
   yesterday: string;
+  /** Nombre de una carpeta nueva cuando sus apps no tienen algo en común. */
+  folder: string;
+  categories: Record<FolderCategory, string>;
+  kindFolder: string;
+  kindFile: (extension: string) => string;
+  size: string;
+  modified: string;
+  location: string;
+  showInFolder: string;
 }
 
 const es: LauncherTexts = {
@@ -46,6 +56,14 @@ const es: LauncherTexts = {
   editDone: "Listo",
   today: "Hoy",
   yesterday: "Ayer",
+  folder: "Carpeta",
+  categories: { games: "Juegos", productivity: "Productividad", development: "Programación", internet: "Internet", social: "Redes sociales", media: "Música y video", creativity: "Creatividad", utilities: "Utilidades" },
+  kindFolder: "Carpeta",
+  kindFile: (x) => `Documento ${x}`,
+  size: "Tamaño",
+  modified: "Modificado",
+  location: "Ubicación",
+  showInFolder: "Ctrl+↵ muestra en la carpeta",
 };
 
 const en: LauncherTexts = {
@@ -70,6 +88,14 @@ const en: LauncherTexts = {
   editDone: "Done",
   today: "Today",
   yesterday: "Yesterday",
+  folder: "Folder",
+  categories: { games: "Games", productivity: "Productivity", development: "Developer Tools", internet: "Internet", social: "Social Networking", media: "Music & Video", creativity: "Creativity", utilities: "Utilities" },
+  kindFolder: "Folder",
+  kindFile: (x) => `${x} document`,
+  size: "Size",
+  modified: "Modified",
+  location: "Where",
+  showInFolder: "Ctrl+↵ shows in folder",
 };
 
 const fr: LauncherTexts = {
@@ -94,6 +120,14 @@ const fr: LauncherTexts = {
   editDone: "OK",
   today: "Aujourd’hui",
   yesterday: "Hier",
+  folder: "Dossier",
+  categories: { games: "Jeux", productivity: "Productivité", development: "Outils de développement", internet: "Internet", social: "Réseaux sociaux", media: "Musique et vidéo", creativity: "Créativité", utilities: "Utilitaires" },
+  kindFolder: "Dossier",
+  kindFile: (x) => `Document ${x}`,
+  size: "Taille",
+  modified: "Modifié",
+  location: "Emplacement",
+  showInFolder: "Ctrl+↵ affiche dans le dossier",
 };
 
 const pt: LauncherTexts = {
@@ -118,6 +152,14 @@ const pt: LauncherTexts = {
   editDone: "OK",
   today: "Hoje",
   yesterday: "Ontem",
+  folder: "Pasta",
+  categories: { games: "Jogos", productivity: "Produtividade", development: "Ferramentas de desenvolvimento", internet: "Internet", social: "Redes sociais", media: "Música e vídeo", creativity: "Criatividade", utilities: "Utilitários" },
+  kindFolder: "Pasta",
+  kindFile: (x) => `Documento ${x}`,
+  size: "Tamanho",
+  modified: "Modificado",
+  location: "Local",
+  showInFolder: "Ctrl+↵ mostra na pasta",
 };
 
 const zh: LauncherTexts = {
@@ -142,6 +184,14 @@ const zh: LauncherTexts = {
   editDone: "完成",
   today: "今天",
   yesterday: "昨天",
+  folder: "文件夹",
+  categories: { games: "游戏", productivity: "效率", development: "开发者工具", internet: "互联网", social: "社交", media: "音乐与视频", creativity: "创意", utilities: "实用工具" },
+  kindFolder: "文件夹",
+  kindFile: (x) => `${x} 文稿`,
+  size: "大小",
+  modified: "修改日期",
+  location: "位置",
+  showInFolder: "Ctrl+↵ 在文件夹中显示",
 };
 
 const hi: LauncherTexts = {
@@ -166,6 +216,14 @@ const hi: LauncherTexts = {
   editDone: "हो गया",
   today: "आज",
   yesterday: "कल",
+  folder: "फ़ोल्डर",
+  categories: { games: "गेम", productivity: "उत्पादकता", development: "डेवलपर टूल", internet: "इंटरनेट", social: "सोशल नेटवर्किंग", media: "संगीत और वीडियो", creativity: "रचनात्मकता", utilities: "यूटिलिटी" },
+  kindFolder: "फ़ोल्डर",
+  kindFile: (x) => `${x} दस्तावेज़`,
+  size: "आकार",
+  modified: "संशोधित",
+  location: "स्थान",
+  showInFolder: "Ctrl+↵ फ़ोल्डर में दिखाएँ",
 };
 
 const ar: LauncherTexts = {
@@ -190,6 +248,14 @@ const ar: LauncherTexts = {
   editDone: "تم",
   today: "اليوم",
   yesterday: "أمس",
+  folder: "مجلد",
+  categories: { games: "الألعاب", productivity: "الإنتاجية", development: "أدوات المطورين", internet: "الإنترنت", social: "التواصل الاجتماعي", media: "الموسيقى والفيديو", creativity: "الإبداع", utilities: "الأدوات" },
+  kindFolder: "مجلد",
+  kindFile: (x) => `مستند ${x}`,
+  size: "الحجم",
+  modified: "تاريخ التعديل",
+  location: "الموقع",
+  showInFolder: "Ctrl+↵ للإظهار في المجلد",
 };
 
 const bn: LauncherTexts = {
@@ -214,6 +280,14 @@ const bn: LauncherTexts = {
   editDone: "সম্পন্ন",
   today: "আজ",
   yesterday: "গতকাল",
+  folder: "ফোল্ডার",
+  categories: { games: "গেম", productivity: "উৎপাদনশীলতা", development: "ডেভেলপার টুল", internet: "ইন্টারনেট", social: "সোশ্যাল নেটওয়ার্কিং", media: "সংগীত ও ভিডিও", creativity: "সৃজনশীলতা", utilities: "ইউটিলিটি" },
+  kindFolder: "ফোল্ডার",
+  kindFile: (x) => `${x} নথি`,
+  size: "আকার",
+  modified: "পরিবর্তিত",
+  location: "অবস্থান",
+  showInFolder: "Ctrl+↵ ফোল্ডারে দেখান",
 };
 
 const TEXTS: Record<string, LauncherTexts> = { es, en, fr, pt, zh, hi, ar, bn };

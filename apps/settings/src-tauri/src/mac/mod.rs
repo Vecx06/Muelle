@@ -61,7 +61,7 @@ pub const RESIDENT_ARG: &str = "--launcher";
 const LAUNCHPAD: &str = "launchpad";
 const SPOTLIGHT: &str = "spotlight";
 const STACK: &str = "stack";
-const SPOTLIGHT_SIZE: (f64, f64) = (680.0, 58.0);
+const SPOTLIGHT_SIZE: (f64, f64) = (760.0, 58.0);
 const HOTKEY_ID: i32 = 1;
 /// A click on the dock icon of an open Launchpad first takes the focus away
 /// from it, which closes it; the click that follows must not open it again.

@@ -174,11 +174,94 @@ pub fn parse(key: &str) -> Option<(&str, u32, &str)> {
 fn render(icons: &IconCache, key: &str) -> Option<Vec<u8>> {
     let (kind, size, target) = parse(key)?;
     let image = match kind {
-        "app" => icons.get(target, size).ok().map(|visual| visual.icon)?,
+        "app" => {
+            let icon = icons.get(target, size).ok()?.icon;
+            // An old program with only small icons comes back tiny in the
+            // middle of the large image, often on a grey square: its own
+            // largest small icon, enlarged, looks like the others instead.
+            if size > SMALL_ICON && looks_small(&icon) {
+                icons
+                    .get(target, SMALL_ICON)
+                    .ok()
+                    .map_or(icon, |small| enlarge(&small.icon, size))
+            } else {
+                icon
+            }
+        }
         "file" => muelle_shell::icons::path_thumbnail(target, size)?,
         _ => return None,
     };
     encode(&image)
+}
+
+/// The size old programs' icons go up to.
+const SMALL_ICON: u32 = 48;
+
+/// Whether the solid part of a large icon fills at most half its side: a
+/// small icon set in the middle of a large image.
+#[must_use]
+pub fn looks_small(image: &IconImage) -> bool {
+    let (width, height) = (image.width as usize, image.height as usize);
+    if width == 0 || height == 0 || image.bgra.len() < width * height * 4 {
+        return false;
+    }
+    let (mut left, mut top, mut right, mut bottom) = (width, height, 0, 0);
+    for y in 0..height {
+        for x in 0..width {
+            if image.bgra[(y * width + x) * 4 + 3] >= 200 {
+                left = left.min(x);
+                right = right.max(x + 1);
+                top = top.min(y);
+                bottom = bottom.max(y + 1);
+            }
+        }
+    }
+    // Nothing solid at all (a glassy icon): leave it as it is.
+    if right <= left || bottom <= top {
+        return false;
+    }
+    (right - left).max(bottom - top) * 2 <= width.max(height)
+}
+
+/// `image` scaled to `side`×`side` pixels with bilinear filtering (correct on
+/// premultiplied pixels).
+#[must_use]
+pub fn enlarge(image: &IconImage, side: u32) -> IconImage {
+    let (width, height) = (image.width as usize, image.height as usize);
+    let out_side = side as usize;
+    let mut bgra = vec![0u8; out_side * out_side * 4];
+    if width == 0 || height == 0 || image.bgra.len() < width * height * 4 {
+        return IconImage {
+            width: side,
+            height: side,
+            bgra,
+        };
+    }
+    let sample =
+        |x: usize, y: usize, channel: usize| f32::from(image.bgra[(y * width + x) * 4 + channel]);
+    for y in 0..out_side {
+        let source_y = ((y as f32 + 0.5) * height as f32 / out_side as f32 - 0.5)
+            .clamp(0.0, (height - 1) as f32);
+        let (y0, fy) = (source_y.floor() as usize, source_y.fract());
+        let y1 = (y0 + 1).min(height - 1);
+        for x in 0..out_side {
+            let source_x = ((x as f32 + 0.5) * width as f32 / out_side as f32 - 0.5)
+                .clamp(0.0, (width - 1) as f32);
+            let (x0, fx) = (source_x.floor() as usize, source_x.fract());
+            let x1 = (x0 + 1).min(width - 1);
+            for channel in 0..4 {
+                let top = sample(x0, y0, channel) * (1.0 - fx) + sample(x1, y0, channel) * fx;
+                let bottom = sample(x0, y1, channel) * (1.0 - fx) + sample(x1, y1, channel) * fx;
+                bgra[(y * out_side + x) * 4 + channel] =
+                    (top * (1.0 - fy) + bottom * fy).round() as u8;
+            }
+        }
+    }
+    IconImage {
+        width: side,
+        height: side,
+        bgra,
+    }
 }
 
 /// A shell image (BGRA, premultiplied) as PNG (RGBA, straight alpha).
@@ -236,6 +319,39 @@ mod tests {
         );
         assert_eq!(parse("file/64/"), None);
         assert_eq!(parse("app/big/x"), None);
+    }
+
+    fn square(side: u32, solid: std::ops::Range<u32>) -> IconImage {
+        let mut bgra = vec![0u8; (side * side * 4) as usize];
+        for y in solid.clone() {
+            for x in solid.clone() {
+                let at = ((y * side + x) * 4) as usize;
+                bgra[at..at + 4].copy_from_slice(&[40, 80, 160, 255]);
+            }
+        }
+        IconImage {
+            width: side,
+            height: side,
+            bgra,
+        }
+    }
+
+    #[test]
+    fn a_small_icon_in_a_large_image_is_told_apart() {
+        assert!(looks_small(&square(256, 104..152)));
+        assert!(!looks_small(&square(256, 16..240)));
+        assert!(!looks_small(&square(256, 0..0)));
+    }
+
+    #[test]
+    fn enlarging_keeps_colours_and_fills_the_side() {
+        let big = enlarge(&square(48, 0..48), 256);
+        assert_eq!(
+            (big.width, big.height, big.bgra.len()),
+            (256, 256, 256 * 256 * 4)
+        );
+        assert_eq!(&big.bgra[..4], &[40, 80, 160, 255]);
+        assert!(!looks_small(&big));
     }
 
     #[test]

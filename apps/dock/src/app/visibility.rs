@@ -398,8 +398,10 @@ impl App {
     pub(super) fn update_smart_hiding(&mut self) -> Result<()> {
         // Paused under automatic hiding: no competing overlap controller and
         // no native geometry query for a policy that cannot affect visibility.
+        // Launchpad, Spotlight and stacks keep it up, as on macOS.
         let covered = !self.config.auto_hide
             && self.config.smart_hide
+            && !tracker::foreground_is_launcher()
             && self.stage.as_ref().is_some_and(|stage| {
                 let front = tracker::foreground_window();
                 let app_overlap =

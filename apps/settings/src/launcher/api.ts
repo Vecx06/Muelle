@@ -19,6 +19,8 @@ export interface FileEntry {
   isFolder: boolean;
   /** Milisegundos desde 1970. */
   modified: number;
+  /** Bytes; 0 en las carpetas. */
+  size: number;
 }
 
 export interface StackRequest {
@@ -238,6 +240,7 @@ const MOCK_DOWNLOADS: FileEntry[] = [
   folder: "Descargas",
   isFolder: !name.includes("."),
   modified: now - index * 3_600_000,
+  size: name.includes(".") ? 48_000 * (index + 1) ** 3 : 0,
 }));
 
 function mockFiles(query: string): FileEntry[] {

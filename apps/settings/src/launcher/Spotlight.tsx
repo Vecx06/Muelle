@@ -20,11 +20,13 @@ import { rank, score } from "./search";
 import type { LauncherTexts } from "./strings";
 import { readUsage, recordUse } from "./usage";
 
-export const SPOTLIGHT_WIDTH = 680;
+export const SPOTLIGHT_WIDTH = 760;
 const INPUT_HEIGHT = 58;
 const ROW_HEIGHT = 38;
 const HEADER_HEIGHT = 26;
 const MAX_LIST_HEIGHT = 420;
+/** Con vista previa, la lista no baja de esto para que la vista quepa. */
+const PREVIEW_MIN_HEIGHT = 300;
 const FILE_DELAY_MS = 90;
 
 type Result =
@@ -158,7 +160,10 @@ export function Spotlight({ texts, locale }: { texts: LauncherTexts; locale: str
   // La ventana mide lo que el panel: Windows dibuja el acrílico detrás.
   const listHeight = Math.min(
     MAX_LIST_HEIGHT,
-    rows.reduce((sum, row) => sum + (isResult(row) ? ROW_HEIGHT : HEADER_HEIGHT), 0) + (rows.length ? 10 : 0),
+    Math.max(
+      PREVIEW_MIN_HEIGHT,
+      rows.reduce((sum, row) => sum + (isResult(row) ? ROW_HEIGHT : HEADER_HEIGHT), 0) + (rows.length ? 10 : 0),
+    ),
   );
   useLayoutEffect(() => {
     void resizeWindow(SPOTLIGHT_WIDTH, INPUT_HEIGHT + (rows.length ? listHeight + 1 : 0));
@@ -243,7 +248,8 @@ export function Spotlight({ texts, locale }: { texts: LauncherTexts; locale: str
         )}
       </div>
       {rows.length > 0 && (
-        <div className="sp-list" ref={list} style={{ height: listHeight }} role="listbox">
+        <div className="sp-body" style={{ height: listHeight }}>
+        <div className="sp-list" ref={list} role="listbox">
           {rows.map((row) => {
             if (!isResult(row)) {
               return (
@@ -270,8 +276,114 @@ export function Spotlight({ texts, locale }: { texts: LauncherTexts; locale: str
             );
           })}
         </div>
+        {active && <Preview result={active} texts={texts} locale={locale} />}
+        </div>
       )}
     </div>
+  );
+}
+
+function extension(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(dot + 1).toUpperCase() : "";
+}
+
+function formatSize(bytes: number, locale: string): string {
+  const units = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: units[unit],
+    unitDisplay: "short",
+    maximumFractionDigits: unit === 0 ? 0 : 1,
+  }).format(value);
+}
+
+function formatDate(millis: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(millis);
+}
+
+/** El panel derecho de Spotlight: lo elegido en grande, con sus datos. */
+function Preview({ result, texts, locale }: { result: Result; texts: LauncherTexts; locale: string }) {
+  let art: React.ReactNode;
+  let title: string;
+  let kind: string;
+  const facts: [string, string][] = [];
+  switch (result.kind) {
+    case "app":
+      art = <img className="sp-preview-icon" src={appIconUrl(result.app.id, 256)} alt="" draggable={false} onError={showFallbackIcon} />;
+      title = result.app.name;
+      kind = texts.application;
+      break;
+    case "file": {
+      const file = result.file;
+      art = (
+        <img
+          className={`sp-preview-icon${file.isFolder ? "" : " sp-preview-thumb"}`}
+          src={fileIconUrl(file.path, 256)}
+          alt=""
+          draggable={false}
+          onError={showFallbackIcon}
+        />
+      );
+      title = file.name;
+      const ext = extension(file.name);
+      kind = file.isFolder ? texts.kindFolder : ext ? texts.kindFile(ext) : texts.files;
+      if (!file.isFolder && file.size > 0) facts.push([texts.size, formatSize(file.size, locale)]);
+      if (file.modified > 0) facts.push([texts.modified, formatDate(file.modified, locale)]);
+      facts.push([texts.location, shortFolder(file.folder)]);
+      break;
+    }
+    case "calc":
+      art = <span className="sp-preview-glyph sp-glyph-calc">=</span>;
+      title = result.value;
+      kind = result.expression;
+      break;
+    case "web":
+      art = (
+        <span className="sp-preview-glyph">
+          <svg viewBox="0 0 16 16">
+            <circle cx="8" cy="8" r="6.2" />
+            <path d="M1.8 8h12.4M8 1.8c-2.2 2.4-2.2 10 0 12.4M8 1.8c2.2 2.4 2.2 10 0 12.4" />
+          </svg>
+        </span>
+      );
+      title = texts.searchWeb(result.query);
+      kind = texts.web;
+      break;
+  }
+  return (
+    <aside className="sp-preview" key={result.key}>
+      <div className="sp-preview-art">{art}</div>
+      <div className="sp-preview-title">{title}</div>
+      <div className="sp-preview-kind">{kind}</div>
+      {facts.length > 0 && (
+        <dl className="sp-preview-facts">
+          {facts.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd title={value}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {(result.kind === "file" || result.kind === "app") && (
+        <div className="sp-preview-hint">
+          {texts.showInFolder
+            .split(" ")[0]
+            .split("+")
+            .map((key) => (
+              <kbd key={key}>{key}</kbd>
+            ))}{" "}
+          {texts.showInFolder.split(" ").slice(1).join(" ")}
+        </div>
+      )}
+    </aside>
   );
 }
 

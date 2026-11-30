@@ -60,6 +60,8 @@ pub struct FileEntry {
     pub is_folder: bool,
     /// Milliseconds since 1970 (for the newest-first order of stacks).
     pub modified: u64,
+    /// Bytes, for Spotlight's preview; 0 for folders.
+    pub size: u64,
 }
 
 struct Indexed {
@@ -168,6 +170,7 @@ fn entry(path: &Path, meta: &fs::Metadata) -> Option<FileEntry> {
         path: path.to_string_lossy().into_owned(),
         is_folder: meta.is_dir(),
         modified: millis(meta),
+        size: if meta.is_dir() { 0 } else { meta.len() },
         name,
     })
 }

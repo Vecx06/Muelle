@@ -526,6 +526,24 @@ pub fn foreground_is_fullscreen(screen: RECT) -> bool {
     }
 }
 
+/// Whether the window in front is Launchpad, Spotlight or a stack (Edición
+/// Mac): as on macOS, the dock shows over them instead of hiding.
+pub fn foreground_is_launcher() -> bool {
+    let Some(owner) = crate::launcher_link::owner_process() else {
+        return false;
+    };
+    // SAFETY: Read-only queries on the foreground window.
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_invalid() {
+            return false;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        pid == owner
+    }
+}
+
 fn fullscreen_owner_chain(mut hwnd: HWND, screen: RECT) -> bool {
     // A player's floating playback controls can take focus while their owner
     // stays full screen. Follow only that owner chain, never unrelated windows.

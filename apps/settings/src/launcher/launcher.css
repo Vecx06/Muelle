@@ -3,8 +3,16 @@
 :root {
   color-scheme: light dark;
   --accent: #0a84ff;
-  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  /* Inter (licencia OFL) con tamaño óptico: la más cercana a la letra de macOS. */
+  --font: "Inter Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --display: "Inter Variable", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  /* Respaldo si aún no se instalaron los resortes (spring.ts). */
+  --spring-smooth: cubic-bezier(0.22, 0.8, 0.2, 1);
+  --spring-smooth-ms: 420ms;
+  --spring-snappy: cubic-bezier(0.2, 0.9, 0.25, 1.1);
+  --spring-snappy-ms: 360ms;
+  --spring-bouncy: cubic-bezier(0.2, 0.9, 0.25, 1.2);
+  --spring-bouncy-ms: 480ms;
   --spring: cubic-bezier(0.2, 0.9, 0.25, 1.12);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -21,7 +29,11 @@ body,
   overflow: hidden;
   background: transparent;
   font-family: var(--font);
+  font-optical-sizing: auto;
+  font-feature-settings: "cv11", "ss03";
+  letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   user-select: none;
 }
 
@@ -147,8 +159,29 @@ img {
 .lp-track {
   position: absolute;
   inset: 0;
-  transition: transform var(--page-ms) cubic-bezier(0.22, 0.8, 0.2, 1);
+  transition: transform var(--spring-smooth-ms) var(--spring-smooth);
   will-change: transform;
+}
+
+/* En la primera o la última página, la cuadrícula cede un poco y vuelve. */
+.lp-bump-left .lp-stage {
+  animation: lp-bump-left 260ms var(--ease-out);
+}
+
+.lp-bump-right .lp-stage {
+  animation: lp-bump-right 260ms var(--ease-out);
+}
+
+@keyframes lp-bump-left {
+  40% {
+    translate: 34px 0;
+  }
+}
+
+@keyframes lp-bump-right {
+  40% {
+    translate: -34px 0;
+  }
 }
 
 .lp-track-dragging {
@@ -193,7 +226,7 @@ img {
   justify-content: center;
   gap: 8px;
   padding-bottom: 6px;
-  transition: transform 340ms cubic-bezier(0.3, 0.9, 0.25, 1);
+  transition: transform var(--spring-smooth-ms) var(--spring-smooth);
   touch-action: none;
 }
 
@@ -216,8 +249,9 @@ img {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 500 13px/1.25 var(--font);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  font: 500 12.5px/1.25 var(--font);
+  letter-spacing: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 8px rgba(0, 0, 0, 0.25);
   pointer-events: none;
 }
 
@@ -269,6 +303,180 @@ img {
 
 .lp-lifted span {
   opacity: 0;
+}
+
+.lp-floating {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+}
+
+/* Carpeta: hasta nueve apps en miniatura sobre vidrio, como en macOS. */
+.lp-folder-icon {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 6%;
+  align-content: start;
+  padding: 15%;
+  border-radius: 23%;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.35),
+    0 6px 14px rgba(0, 0, 0, 0.18);
+}
+
+.lp-folder-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none !important;
+}
+
+/* Arrastrar una app sobre otra: la de abajo crece y toma forma de carpeta. */
+.lp-merge-target .lp-wiggle {
+  transform: scale(1.18);
+  border-radius: 23%;
+  background: rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.4);
+  transition: transform var(--spring-bouncy-ms) var(--spring-bouncy);
+}
+
+.lp-merge-target .lp-wiggle img {
+  transform: scale(0.62);
+  transition: transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+.lp-folder-open {
+  opacity: 0;
+}
+
+/* Carpeta abierta: lo demás se desenfoca y se aparta. */
+.lp-stage,
+.lp-dots,
+.lp-search {
+  transition:
+    transform 300ms var(--ease-out),
+    opacity 240ms ease,
+    filter 300ms ease;
+}
+
+.lp-with-folder .lp-stage,
+.lp-with-folder .lp-dots,
+.lp-with-folder .lp-search {
+  filter: blur(14px) brightness(0.82);
+  transform: scale(0.97);
+}
+
+.lp-folder-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  animation: lp-fade-in 200ms ease;
+}
+
+.lp-folder-panel {
+  --folder-cell: calc(var(--icon) + 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 26px 34px 34px;
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(40px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.3),
+    0 30px 80px rgba(0, 0, 0, 0.35);
+  animation: lp-folder-in var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+@keyframes lp-folder-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes lp-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.lp-folder-name {
+  min-width: 160px;
+  max-width: 420px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #fff;
+  font: 600 26px/1.2 var(--display);
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  outline: 0;
+}
+
+.lp-folder-name:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.lp-folder-name-edit {
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  user-select: text;
+}
+
+.lp-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--folder-columns), var(--folder-cell));
+  grid-auto-rows: calc(var(--icon) + 40px);
+  max-height: calc((var(--icon) + 40px) * 3.2);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.lp-folder-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  touch-action: none;
+}
+
+.lp-folder-app img {
+  width: var(--icon);
+  height: var(--icon);
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.22));
+  pointer-events: none;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.lp-folder-app:active img {
+  transform: scale(0.92);
+  filter: brightness(0.75) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.22));
+}
+
+.lp-folder-app span {
+  max-width: calc(var(--folder-cell) - 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 12.5px/1.25 var(--font);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.lp-folder-app-dragging {
+  opacity: 0.25;
 }
 
 .lp-empty {
@@ -443,12 +651,138 @@ body[data-view="spotlight"] {
   color: var(--sp-dim);
 }
 
+.sp-body {
+  flex: none;
+  display: flex;
+  border-top: 1px solid var(--sp-line);
+}
+
 .sp-list {
   flex: none;
+  width: 430px;
   overflow-y: auto;
-  border-top: 1px solid var(--sp-line);
   padding: 4px 8px 6px;
   scrollbar-width: thin;
+}
+
+/* Vista previa a la derecha, como en Spotlight de macOS. */
+.sp-preview {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 22px 18px;
+  border-inline-start: 1px solid var(--sp-line);
+  text-align: center;
+  animation: sp-preview-in 160ms var(--ease-out);
+}
+
+@keyframes sp-preview-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.sp-preview-art {
+  height: 128px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+}
+
+.sp-preview-icon {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.22));
+}
+
+.sp-preview-thumb {
+  width: 128px;
+  height: 128px;
+  border-radius: 6px;
+}
+
+.sp-preview-glyph {
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  background: rgba(127, 127, 127, 0.2);
+  font: 500 52px/1 var(--display);
+}
+
+.sp-preview-glyph svg {
+  width: 52px;
+  height: 52px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9;
+}
+
+.sp-preview-title {
+  max-width: 100%;
+  font: 600 16px/1.3 var(--display);
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sp-preview-kind {
+  margin-top: 3px;
+  font: 400 12px/1.3 var(--font);
+  color: var(--sp-dim);
+}
+
+.sp-preview-facts {
+  width: 100%;
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--sp-line);
+  display: grid;
+  gap: 6px;
+  font: 400 12px/1.35 var(--font);
+}
+
+.sp-preview-facts div {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 10px;
+  text-align: start;
+}
+
+.sp-preview-facts dt {
+  color: var(--sp-dim);
+  text-align: end;
+}
+
+.sp-preview-facts dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-preview-hint {
+  margin-top: auto;
+  font: 400 11px/1 var(--font);
+  color: var(--sp-dim);
+}
+
+.sp-preview-hint kbd {
+  display: inline-block;
+  min-width: 18px;
+  margin-inline-end: 2px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(127, 127, 127, 0.18);
+  font: 500 10px/1 var(--font);
 }
 
 .sp-header {
